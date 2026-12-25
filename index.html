@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Radar Le bon moment — actions, or et dividendes</title>
+<meta name="description" content="Tableau de bord personnel : variations des actions éligibles PEA, cours de l'or en €/g, calendrier des dividendes.">
+<style>
+:root{
+  --bg:#eef0f3; --surface:#f8f9fb; --ink:#101828; --ink2:#475467; --ink3:#7a8494; --line:#d3d8df; --line2:#e3e6eb;
+  --up:#0b7a52; --down:#b42318; --flat:#667085; --accent:#1d3557; --or:#9a6a12; --warn:#b54708;
+  --upbg:#e1f3ea; --downbg:#fbe6e3; --warnbg:#fdf0d9; --accentbg:#e4e9f1;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+:root[data-theme=dark]{
+  --bg:#0d1117; --surface:#141a22; --ink:#e8ecf1; --ink2:#a6b0bd; --ink3:#7d8896; --line:#2a323d; --line2:#1f2630;
+  --up:#3ec98f; --down:#ff7b6f; --flat:#98a2b3; --accent:#8fb2e8; --or:#e2b04a; --warn:#f0a35a;
+  --upbg:#12281f; --downbg:#2f1815; --warnbg:#2c2112; --accentbg:#18222f;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;left:-9999px}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+
+/* en-tête */
+.top{display:flex;align-items:center;gap:14px;padding:14px 0 0;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.01em;font-size:15px}
+.fresh{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--flat);flex:none}
+.dot.ok{background:var(--up)} .dot.late{background:var(--warn)}
+.top .sp{flex:1}
+.btn{background:transparent;border:1px solid var(--line);border-radius:3px;padding:5px 10px;cursor:pointer;font-size:13px}
+.btn:hover{background:var(--surface)}
+.btn[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+/* hero : la phrase du jour */
+.hero{padding:30px 0 22px}
+.hero h1{font:600 clamp(26px,4.4vw,42px)/1.18 var(--serif);margin:0 0 18px;max-width:30ch;letter-spacing:-.01em;text-wrap:balance}
+.hero h1 .up,.hero h1 .down{white-space:nowrap}
+.hero p.sub{margin:0 0 18px;color:var(--ink2);max-width:72ch}
+.breadth{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--line2);max-width:560px}
+.breadth i{display:block;height:100%}
+.breadth .u{background:var(--up)} .breadth .d{background:var(--down)} .breadth .s{background:var(--line)}
+.breadth-l{display:flex;gap:18px;font-size:13px;color:var(--ink2);margin-top:6px;flex-wrap:wrap}
+
+/* onglets */
+nav.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--ink2);white-space:nowrap;font-weight:500}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:650}
+nav.tabs button .n{margin-left:6px;font-size:12px;background:var(--accentbg);color:var(--accent);border-radius:9px;padding:0 6px}
+main{padding:22px 0 60px;min-height:50vh}
+h2{font:600 22px/1.25 var(--serif);margin:0 0 6px}
+h3{font-size:15px;margin:0 0 8px}
+.lead{color:var(--ink2);margin:0 0 18px;max-width:75ch}
+.note{background:var(--surface);border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0;color:var(--ink2);font-size:14px;max-width:80ch}
+.note.warn{border-left-color:var(--warn);background:var(--warnbg);color:var(--ink)}
+.note.good{border-left-color:var(--up)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.cols>section{padding:0 22px;border-left:1px solid var(--line)}
+.cols>section:first-child{padding-left:0;border-left:0}
+.cols2{grid-template-columns:1fr 1fr}
+@media(max-width:900px){.cols,.cols2{grid-template-columns:1fr}.cols>section{padding:18px 0;border-left:0;border-top:1px solid var(--line)}.cols>section:first-child{border-top:0}}
+
+/* listes */
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--line2)}
+.rows button{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:none;border:0;padding:9px 0;cursor:pointer}
+.rows button:hover .nm{text-decoration:underline}
+.rows .nm{font-weight:600} .rows .tk{color:var(--ink3);font-size:12px;font-weight:400;margin-left:6px}
+.rows .pv{font-weight:650;text-align:right}
+.rows .why{grid-column:1/3;color:var(--ink2);font-size:13px}
+
+/* tableaux */
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.bar input[type=search],.bar select{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:6px 9px;min-width:0}
+.bar input[type=search]{width:220px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{background:var(--surface);border:0;border-right:1px solid var(--line);padding:6px 11px;cursor:pointer;font-size:13px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+label.chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2);cursor:pointer}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;font-size:12.5px;color:var(--ink2);text-align:left;padding:7px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+th.r,td.r{text-align:right}
+td.r{white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr.main:hover td{background:var(--surface)}
+tr.det>td{background:var(--surface);padding:16px 14px 18px}
+.xbtn{background:none;border:0;padding:0;cursor:pointer;text-align:left;font-weight:600;display:block}
+.xbtn:hover{text-decoration:underline}
+.sub2{color:var(--ink3);font-size:12px;font-weight:400}
+.tag{display:inline-block;font-size:11.5px;border-radius:2px;padding:1px 6px;margin-right:4px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tag.a{background:var(--upbg);border-color:var(--up);color:var(--up)} .tag.v{background:var(--downbg);border-color:var(--down);color:var(--down)}
+.tag.p{border-style:dashed} .tag.d{background:var(--accentbg);border-color:var(--accent);color:var(--accent)} .tag.w{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.detail{display:grid;grid-template-columns:minmax(260px,1fr) 1.6fr;gap:26px}
+@media(max-width:800px){.detail{grid-template-columns:1fr}}
+.facts{display:grid;grid-template-columns:auto auto;gap:3px 18px;font-size:13px;margin-top:10px;justify-content:start}
+.facts dt{color:var(--ink3)} .facts dd{margin:0;text-align:right}
+.why-list{list-style:none;margin:0 0 12px;padding:0}
+.why-list li{padding:6px 0 6px 18px;position:relative;border-bottom:1px solid var(--line2);font-size:14px}
+.why-list li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;background:var(--ink3);border-radius:50%}
+.why-list li.k-dividende::before,.why-list li.k-signal::before{background:var(--accent)}
+.why-list li.k-alerte::before,.why-list li.k-gap::before{background:var(--warn)}
+.news{list-style:none;margin:0;padding:0;font-size:13.5px}
+.news li{padding:5px 0;border-bottom:1px solid var(--line2)}
+.news .src{color:var(--ink3);font-size:12px}
+.more{margin:14px 0 0}
+
+/* secteurs */
+.sec{display:grid;grid-template-columns:minmax(120px,200px) 1fr 120px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.sec:hover .sn{text-decoration:underline}
+.sn{font-weight:600}
+.dv{position:relative;height:18px}
+.dv::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
+.dv i{position:absolute;top:2px;bottom:2px}
+.dv i.u{left:50%;background:var(--up)} .dv i.d{right:50%;background:var(--down)}
+.sv{text-align:right}
+.secdet{padding:10px 0 16px 4px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.sec{grid-template-columns:1fr 1fr}.sec .dv{grid-column:1/3;order:3}.secdet{grid-template-columns:1fr}}
+
+/* or */
+.orhead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:4px}
+.orpx{font:600 clamp(34px,6vw,54px)/1 var(--serif);color:var(--or)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:30px;margin-top:20px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.chart text{fill:var(--ink3);font-size:11px}
+.tip{font-size:13px;color:var(--ink2);min-height:20px;margin-top:4px}
+.crit td:first-child{padding-left:0}
+.ok{color:var(--up);font-weight:700} .ko{color:var(--ink3)}
+.pill{display:inline-block;border-radius:10px;padding:2px 10px;font-size:12.5px;border:1px solid var(--line);color:var(--ink2)}
+.pill.on-a{background:var(--upbg);border-color:var(--up);color:var(--up);font-weight:600}
+.pill.on-v{background:var(--downbg);border-color:var(--down);color:var(--down);font-weight:600}
+
+.sc{position:relative;height:46px;margin:22px 4px 34px}
+.sc .rail{position:absolute;left:0;right:0;top:22px;height:2px;background:var(--line)}
+.sc .hist{position:absolute;top:18px;height:10px;background:var(--line);border-radius:2px}
+.sc .rng{position:absolute;top:20px;height:6px;background:var(--accentbg);border:1px solid var(--accent);border-radius:2px}
+.sc .m{position:absolute;top:0;transform:translateX(-50%);font-size:11px;white-space:nowrap;text-align:center;color:var(--ink2)}
+.sc .m b{display:block;width:2px;height:46px;background:var(--ink3);margin:0 auto}
+.sc .m.px b{background:var(--ink);width:3px}
+.sc .m.ob b{background:var(--accent)}
+.sc-leg{font-size:12px;color:var(--ink3);margin:2px 0 10px}
+.gm{overflow-x:auto;margin:6px 0 4px}
+.gm table{min-width:640px;font-size:12.5px}
+.gm th,.gm td{padding:4px 6px;text-align:right;white-space:nowrap}
+.gm th:first-child,.gm td:first-child{text-align:left;font-weight:600;position:sticky;left:0;background:var(--surface)}
+.gm td.hi{background:var(--accentbg)} .gm td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+.gm td.vide{color:var(--ink3)} .gm tr.med td{border-top:2px solid var(--line);font-weight:600}
+.gm-leg{font-size:12px;color:var(--ink3);margin:4px 0 12px}
+.verdict{border-left:6px solid var(--c);background:var(--surface);padding:16px 20px;margin:14px 0 18px;max-width:78ch}
+.verdict .big{font:600 clamp(26px,5vw,38px)/1.1 var(--serif);color:var(--c);margin:0 0 6px}
+.vd-acheter{--c:var(--up)} .vd-vendre{--c:var(--down)} .vd-attendre,.vd-inconnu{--c:var(--flat)}
+.pts{list-style:none;margin:0;padding:0;max-width:78ch}
+.pts li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.pts .i{font-weight:700;text-align:center}
+.card h4{margin:14px 0 4px;font:600 15px/1.3 var(--sans)}
+.card h4.up{color:var(--up)} .card h4.down{color:var(--down)} .card h4.flat{color:var(--flat)}
+.lnk{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:inherit}
+.sug{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.card{margin:0 0 26px;max-width:900px}
+.card h3{margin-top:22px}
+.back{margin:0 0 10px}
+details.dt{margin:10px 0} details.dt summary{cursor:pointer;color:var(--accent)}
+.fm{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin:10px 0 4px}
+.fm label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink2)}
+.fm input,.fm select{font:inherit;padding:7px 9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:150px}
+.vd-oui{--c:var(--up)} .vd-peut{--c:var(--warn,#b26a00)} .vd-non,.vd-vide{--c:var(--flat)}
+.empty{padding:40px 0;color:var(--ink2);max-width:62ch}
+.empty h2{margin-bottom:10px}
+code{background:var(--accentbg);padding:1px 5px;border-radius:2px;font-size:.92em}
+.foot{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--ink3);font-size:12.5px}
+.foot p{margin:0 0 6px;max-width:100ch}
+.mo{font:600 15px var(--serif);margin:22px 0 4px;text-transform:capitalize}
+@media(max-width:720px){.hide-s{display:none}}
+@media (prefers-reduced-motion:no-preference){.fresh .dot.ok{box-shadow:0 0 0 0 rgba(11,122,82,.5);animation:pulse 2.4s ease-out infinite}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(11,122,82,.45)}70%,100%{box-shadow:0 0 0 7px rgba(11,122,82,0)}}
+
+.cls{display:inline-block;border-radius:3px;padding:2px 9px;font-size:12.5px;font-weight:600;border:1px solid var(--line);color:var(--ink2)}
+.cls.pl{background:var(--upbg);border-color:var(--up);color:var(--up)} .cls.pg{background:var(--downbg);border-color:var(--down);color:var(--down)}
+.ctr{list-style:none;padding:0;margin:8px 0;display:grid;gap:5px;max-width:84ch}.ctr li{display:flex;gap:8px;font-size:14px;line-height:1.4}
+.ctr .m{flex:0 0 18px;font-weight:700}.ctr .m.ok{color:var(--up)}.ctr .m.ko{color:var(--down)}.ctr .m.na{color:var(--ink3)}
+.bcard{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:12px 0;max-width:90ch;background:var(--surface)}
+.bcard h4{margin:0 0 2px;font-size:16px}.bcard .stat{margin:6px 0;font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="brand">Radar Le bon moment</span>
+    <div class="fresh" id="fresh" aria-live="polite"><span class="dot"></span><span id="freshTxt">Chargement…</span></div>
+    <span class="sp"></span>
+    <button class="btn" id="refresh" type="button">Actualiser</button>
+    <button class="btn" id="theme" type="button" aria-label="Changer de thème">Thème</button>
+  </header>
+  <section class="hero" id="hero" aria-live="polite"></section>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="main" tabindex="-1"></main>
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script>
+"use strict";
+/* ============ Réglage : adresse du fichier de données ============
+   Le workflow GitHub « Tableau de bord PEA » publie data.json dans un dépôt PUBLIC (ex. pea-data).
+   Remplace Badaboom85 si ton nom d'utilisateur GitHub est différent. */
+const DATA_URL = "https://raw.githubusercontent.com/Badaboom85/pea-data/main/data.json";
+const REFRESH_MS = 5 * 60 * 1000;
+
+const TABS = [["avis","Acheter ou vendre ?"],["bas","Plus bas historiques"],["apercu","Le marché"],["or","Or"],["dividendes","Dividendes"],["credit","Crédit immobilier"],["actions","Toutes les actions"],["secteurs","Secteurs"],["signaux","Alertes"],["revente","Prix de vente"],["methode","Comment ça marche"]];
+const PERIODES = [["v1","1 jour"],["v5","5 jours"],["v20","1 mois"],["v60","3 mois"]];
+let cr = {taux: "", duree: 25, seuil: 0.5, crd: ""};
+try { Object.assign(cr, JSON.parse(localStorage.getItem("pea-credit") || "{}")); } catch (x) {}
+const crSave = () => { try { localStorage.setItem("pea-credit", JSON.stringify(cr)); } catch (x) {} };
+let D = null, tab = "avis", choix = null, aq = "", av30 = true, periode = "v1", ouvert = new Set(), filtre = {q:"", sec:"", p30:false, liq:true, tri:"var"}, limite = 80;
+let bas = {classe: "plausible", p30: true}, limiteB = 30;
+let gm = "haut", secOuvert = null, orVue = "1a", fr = {q: "", liq: true, p30: false, mode: "tous"}, limiteR = 80;
+const RECO = {strong_buy: "Achat fort", buy: "Achat", hold: "Conserver", underperform: "Sous-performance", sell: "Vente", strong_sell: "Vente forte"};
+
+/* ---------- utilitaires ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = (x, d = 2) => x == null ? "—" : x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pc = (x, d = 1, signe = true) => x == null ? "—" : (x * 100).toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: signe ? "always" : "auto"}).replace("-", "−") + " %";
+const cls = x => x == null ? "flat" : x > 0.0005 ? "up" : x < -0.0005 ? "down" : "flat";
+const fl = x => x == null ? "" : x > 0.0005 ? "▲ " : x < -0.0005 ? "▼ " : "";
+const pv = (x, d = 1) => `<span class="${cls(x)}">${fl(x)}${pc(x, d, cls(x) !== "flat")}</span>`;
+const eur = (x, d = 2) => x == null ? "—" : nf(x, d) + " €";
+const dateFr = iso => iso ? new Date(iso.length > 10 ? iso : iso + "T12:00:00").toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) : "—";
+const dateCourte = iso => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"});
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : null;
+const act = t => D.actions.find(a => a.t === t);
+const liquides = () => D.actions.filter(a => a.liquide);
+
+function spark(vals, w = 84, h = 24) {
+  if (!vals || vals.length < 2) return "";
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * (w - 2) + 1).toFixed(1)},${(h - 2 - (v - mn) / r * (h - 4)).toFixed(1)}`).join(" ");
+  const c = vals[vals.length - 1] >= vals[0] ? "var(--up)" : "var(--down)";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+/* graphique en courbe avec infobulle (SVG, aucune bibliothèque) */
+function courbe(el, serie, {couleur = "var(--accent)", ref = null, unite = "€", refNom = "", h = 260} = {}) {
+  const W = 760, H = h, m = {l: 48, r: 12, t: 12, b: 24};
+  const ys = serie.map(p => p[1]); let mn = Math.min(...ys), mx = Math.max(...ys);
+  if (ref) { mn = Math.min(mn, ref); mx = Math.max(mx, ref); }
+  const pad = (mx - mn) * .06 || 1; mn -= pad; mx += pad;
+  const X = i => m.l + i / (serie.length - 1) * (W - m.l - m.r), Y = v => H - m.b - (v - mn) / (mx - mn) * (H - m.t - m.b);
+  const path = serie.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, y = Y(v); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line2)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${nf(v, v > 100 ? 0 : 1)}</text>`; }
+  const nx = 5;
+  for (let k = 0; k < nx; k++) { const i = Math.round(k * (serie.length - 1) / (nx - 1)); g += `<text x="${X(i)}" y="${H - 6}" text-anchor="${k === 0 ? "start" : k === nx - 1 ? "end" : "middle"}">${new Date(serie[i][0] + "T12:00:00").toLocaleDateString("fr-FR", {month: "short", year: "2-digit"})}</text>`; }
+  const refl = ref ? `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--ink3)" stroke-dasharray="4 4"/><text x="${W - m.r}" y="${Y(ref) - 4}" text-anchor="end">${esc(refNom)}</text>` : "";
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe des cours">${g}${refl}<path d="${path}" fill="none" stroke="${couleur}" stroke-width="2" stroke-linejoin="round"/><line id="cx" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink3)" opacity="0"/><circle id="cp" r="4" fill="${couleur}" opacity="0"/></svg><div class="tip" id="tip">Survole ou touche la courbe pour lire un cours.</div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector("#tip"), cx = svg.querySelector("#cx"), cp = svg.querySelector("#cp");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(serie.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (serie.length - 1))));
+    cx.setAttribute("x1", X(i)); cx.setAttribute("x2", X(i)); cx.setAttribute("opacity", 1);
+    cp.setAttribute("cx", X(i)); cp.setAttribute("cy", Y(serie[i][1])); cp.setAttribute("opacity", 1);
+    tip.textContent = `${dateFr(serie[i][0])} : ${nf(serie[i][1], 2)} ${unite}`;
+  };
+  svg.addEventListener("pointermove", move); svg.addEventListener("touchmove", move, {passive: true});
+}
+
+/* ---------- chargement ---------- */
+async function charger(manuel) {
+  const t = Math.floor(Date.now() / 60000);
+  for (const u of [DATA_URL + "?t=" + t, "data.json?t=" + t]) {
+    try {
+      const r = await fetch(u, {cache: "no-store"});
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && j.meta && !j.meta.vide) { D = j; rendre(); return; }
+      if (!D) D = j;
+    } catch (e) { /* on essaie la source suivante */ }
+  }
+  if (!D || (D.meta && D.meta.vide)) { vide(); } else { fraicheur(); }
+}
+function vide() {
+  $("#hero").innerHTML = "";
+  $("#tabs").innerHTML = "";
+  $("#freshTxt").textContent = "Pas encore de données";
+  $("#main").innerHTML = `<div class="empty"><h2>En attente de la première mise à jour</h2>
+    <p>Le tableau de bord lit un fichier préparé par GitHub. Il n'existe pas encore, ou la page ne parvient pas à le lire.</p>
+    <p>Dans ton dépôt GitHub, ouvre <strong>Actions</strong>, choisis <strong>Tableau de bord PEA</strong>, puis <strong>Run workflow</strong>. Reviens ici après 5 à 10 minutes et clique sur <strong>Actualiser</strong>.</p>
+    <p>Si ça ne marche toujours pas, vérifie l'adresse <code>DATA_URL</code> au début de la page : elle doit pointer vers ton dépôt public de données.</p></div>`;
+}
+
+function fraicheur() {
+  const g = new Date(D.meta.genere_le), min = (Date.now() - g) / 60000;
+  const d = $("#fresh .dot");
+  const txt = min < 90 ? "Données mises à jour " + (min < 2 ? "à l'instant" : "il y a " + Math.round(min) + " min")
+    : min < 60 * 36 ? "Données du " + g.toLocaleString("fr-FR", {weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"})
+    : "Données anciennes (" + dateFr(D.meta.genere_le) + ") : la mise à jour automatique a du retard";
+  d.className = "dot " + (min < 90 ? "ok" : "late");
+  $("#freshTxt").textContent = txt + (D.marche.seance_en_cours ? " · séance en cours" : "");
+}
+
+/* ---------- hero ---------- */
+function hero() {
+  const m = D.marche, secs = Object.entries(D.secteurs).filter(([k, s]) => s.n >= 5 && k !== "Non classé").sort((a, b) => b[1].v1 - a[1].v1);
+  const sens = m.v1 > 0.0005 ? "progresse" : m.v1 < -0.0005 ? "recule" : "fait du surplace";
+  let h = `Le marché ${sens}${Math.abs(m.v1) > 0.0005 ? ` de <span class="${cls(m.v1)}">${pc(m.v1, 1, false)}</span>` : ""} : ${m.hausses} valeurs en hausse, ${m.baisses} en baisse.`;
+  let sub = [];
+  if (secs.length >= 2) {
+    const b = secs[0], w = secs[secs.length - 1];
+    sub.push(`${esc(b[0])} mène (<span class="${cls(b[1].v1)}">${pc(b[1].v1)}</span>), ${esc(w[0])} ferme la marche (<span class="${cls(w[1].v1)}">${pc(w[1].v1)}</span>).`);
+  }
+  if (D.or) sub.push(`L'or vaut ${eur(D.or.prix_g)} le gramme (<span class="${cls(D.or.v1)}">${pc(D.or.v1)}</span> sur la séance).`);
+  const nA = D.signaux.achat.length, nV = D.signaux.vente.length;
+  sub.push(`${nA} signal${nA > 1 ? "aux" : ""} d'achat et ${nV} de vente selon les règles en vigueur.`);
+  const tot = m.n_liquides || 1;
+  $("#hero").innerHTML = `<h1>${h}</h1><p class="sub">${sub.join(" ")}</p>
+    <div class="breadth" role="img" aria-label="${m.hausses} hausses, ${m.stables} stables, ${m.baisses} baisses"><i class="u" style="width:${m.hausses / tot * 100}%"></i><i class="s" style="width:${m.stables / tot * 100}%"></i><i class="d" style="width:${m.baisses / tot * 100}%"></i></div>
+    <div class="breadth-l"><span class="up">▲ ${m.hausses} hausse${m.hausses > 1 ? "s" : ""}</span><span>${m.stables} stable${m.stables > 1 ? "s" : ""}</span><span class="down">▼ ${m.baisses} baisse${m.baisses > 1 ? "s" : ""}</span><span>sur ${m.n_liquides} actions très échangées (cours du ${dateFr(m.date)})</span></div>`;
+}
+
+function onglets() {
+  const nb = {bas: D.actions.filter(a => a.bas && a.bas.classe === "plausible" && a.px < 30).length, credit: creditEtat() && creditEtat().niveau === "oui" ? "✓" : "", signaux: D.signaux.achat.length + D.signaux.vente.length, dividendes: D.dividendes ? D.dividendes.items.filter(i => i.fenetre).length : 0};
+  $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === tab}">${l}${nb[k] ? `<span class="n" title="à l'instant">${nb[k]}</span>` : ""}</button>`).join("");
+}
+
+/* ---------- acheter ou vendre ? ---------- */
+const VD = {acheter: ["Plutôt acheter", "up"], vendre: ["Plutôt vendre", "down"], attendre: ["Attendre", "flat"], inconnu: ["Pas d'avis", "flat"]};
+function avisBadge(a) {
+  const v = a.avis.verdict;
+  return v === "acheter" ? `<span class="tag a">Acheter</span>` : v === "vendre" ? `<span class="tag v">Vendre</span>` : v === "attendre" ? `<span class="tag">Attendre</span>` : "";
+}
+function ligneAvis(a) {
+  return `<li><button type="button" data-open="${esc(a.t)}"><span><span class="nm">${esc(a.nom)}</span><span class="tk">${esc(a.sec)}</span></span><span class="pv">${eur(a.px)}</span><span class="why">${esc(a.avis.resume)}</span></button></li>`;
+}
+function secteurTxt(a) {
+  const s = D.secteurs[a.sec];
+  if (!s || a.sec === "Non classé") return `<p>Son secteur n'est pas encore connu : il se charge au fil des mises à jour.</p>`;
+  const d = a.v1 - s.v1;
+  return `<p>Cette entreprise appartient au secteur <strong>${esc(a.sec)}</strong>${a.ind ? ` (${esc(a.ind)})` : ""}.</p>
+  <p>Ce secteur ${s.v1 > 0.0005 ? "monte" : s.v1 < -0.0005 ? "baisse" : "est stable"}${Math.abs(s.v1) > 0.0005 ? ` de ${pc(s.v1, 1, false)}` : ""} sur la dernière séance en moyenne (${s.hausses} actions en hausse, ${s.baisses} en baisse sur ${s.n}), ${pv(s.v20)} sur un mois et ${pv(s.v60)} sur 3 mois (l'ensemble du marché : ${pv(D.marche.v60)}).
+  L'action fait ${Math.abs(d) < 0.003 ? "comme" : d > 0 ? "mieux que" : "moins bien que"} son secteur.</p>
+`;
+}
+function concurrentsHtml(a) {
+  const c = a.ctx || {};
+  if (!c.pairs || !c.pairs.length) return `<p class="sub2">Pas assez d'entreprises comparables suivies pour comparer.</p>`;
+  const L = c.pairs.map(act).filter(Boolean);
+  return `<p>Sur 3 mois, ${esc(c.pairs_nom)} ${c.pairs_v60 >= 0 ? "ont gagné" : "ont perdu"} ${pc(Math.abs(c.pairs_v60), 1, false)} en moyenne (${c.pairs_n} entreprises comparées) ; ${esc(a.nom)} fait ${pv(a.v60)}.</p>
+  <div class="gm"><table><thead><tr><th>Entreprise</th><th class="r">Cours</th><th class="r">3 mois</th><th>Avis</th></tr></thead><tbody>
+  ${L.map(p => `<tr><td><button class="lnk" type="button" data-open="${esc(p.t)}">${esc(p.nom)}</button></td><td class="r">${eur(p.px)}</td><td class="r">${pv(p.v60)}</td><td>${avisBadge(p)}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function risquesHtml(a) {
+  const r = a.risques || {baisse: [], hausse: []};
+  const li = L => L.length ? `<ul class="pts">${L.map(t => `<li><span class="i flat">●</span><span>${esc(t)}</span></li>`).join("")}</ul>` : `<p class="sub2">Pas assez d'historique.</p>`;
+  const bl = `<section style="padding-left:0;border-left:0"><h4 class="down">▼ Si le cours continue de baisser</h4>${li(r.baisse)}</section>`;
+  const hl = `<section><h4 class="up">▲ Si le cours remonte (ou continue de monter)</h4>${li(r.hausse)}</section>`;
+  const v = a.avis.verdict;
+  return `<div class="cols cols2">${v === "vendre" ? hl + bl : bl + hl}</div>
+  <p class="sub2">Ce sont des fréquences observées dans le passé (5 ans, toutes les actions suivies), pas des prévisions : un rebond ou une chute peuvent arriver n'importe quand.</p>`;
+}
+function pointsGroupes(pts) {
+  const G = [[1, "Ce qui plaide pour l'achat", "up"], [-1, "Ce qui plaide pour la prudence ou la vente", "down"], [0, "À noter", "flat"]];
+  const out = G.map(([sg, titre, cl]) => {
+    const L = pts.filter(p => Math.sign(p.sens) === sg);
+    return L.length ? `<h4 class="${cl}">${titre}</h4><ul class="pts">${L.map(p => `<li><span class="i ${cl}" aria-hidden="true">${sg > 0 ? "▲" : sg < 0 ? "▼" : "●"}</span><span>${esc(p.t)}${p.compte === false ? " (non compté)" : ""}</span></li>`).join("")}</ul>` : "";
+  }).join("");
+  return out || `<p>Aucun indice disponible pour cette action.</p>`;
+}
+function carteAvis(a) {
+  const v = a.avis, r = a.repere, vd = VD[v.verdict];
+  const ns = (a.news || []).map(n => { const u = safeUrl(n.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n.titre)}</a>` : esc(n.titre)}<div class="src">${esc(n.source || "")}${n.date ? " · " + dateFr(n.date) : ""}</div></li>`; }).join("");
+  return `<div class="card"><p class="back"><button class="btn" type="button" data-back="1">← Retour à la liste</button></p>
+  <h2>${esc(a.nom)} <span class="sub2">${esc(a.t)}</span></h2>
+  <p style="margin:0 0 4px"><strong style="font-size:20px">${eur(a.px)}</strong> ${pv(a.v1)} <span class="sub2">sur la dernière séance · ${pv(a.v20)} sur 1 mois · ${pv(a.v60)} sur 3 mois</span></p>
+  <div style="margin:6px 0">${spark(a.spark, 300, 60)}</div>
+  <div class="verdict vd-${v.verdict}"><p class="big">${vd[0]}</p><p style="margin:0">${esc(v.resume)}</p></div>
+  <h3>Pourquoi cet avis</h3>
+  ${pointsGroupes(v.points)}
+  <h3>Son secteur et ses concurrents</h3>${secteurTxt(a)}${concurrentsHtml(a)}
+  ${basBloc(a)}
+  <h3>Les risques</h3>${risquesHtml(a)}
+  <h3>À quel prix vendre ?</h3><p>${esc(v.texte_vente)}</p>
+  ${r.objectif ? echelle(a) : ""}
+  <h3>Pourquoi le cours a bougé</h3>
+  ${a.raisons.length ? `<ul class="why-list">${a.raisons.map(x => `<li class="k-${esc(x.k)}">${esc(x.t)}</li>`).join("")}</ul>` : `<p>Pas de mouvement notable à expliquer.</p>`}
+  <p class="sub2">Ce sont des explications probables, déduites des cours et des volumes : coïncidence n'est pas preuve.</p>
+  ${ns ? `<h3>Dans l'actualité</h3><ul class="news">${ns}</ul>` : ""}
+  
+  <details class="dt"><summary>Voir son cours mois par mois sur 5 ans</summary>${grilleMois(a.mensuel, a.px, "€", D.meta.genere_le)}</details>
+  <div class="note warn">Avis indicatif, pas un conseil en investissement. Les experts se trompent souvent, l'historique ne se répète pas toujours : rien ne garantit un gain.</div></div>`;
+}
+function avisVue() {
+  if (choix && act(choix)) return carteAvis(act(choix));
+  const q = aq.trim().toLowerCase();
+  const res = q.length >= 2 ? D.actions.filter(a => a.nom.toLowerCase().includes(q) || a.t.toLowerCase().includes(q)).sort((x, y) => (y.liquide - x.liquide) || x.nom.localeCompare(y.nom, "fr")).slice(0, 8) : [];
+  const L = D.actions.filter(a => a.liquide);
+  const ach = L.filter(a => a.avis.verdict === "acheter" && (!av30 || a.px < 30)).sort((x, y) => y.avis.score - x.avis.score || y.avis.pour - x.avis.pour).slice(0, 10);
+  const ven = L.filter(a => a.avis.verdict === "vendre").sort((x, y) => x.avis.score - y.avis.score).slice(0, 10);
+  const vide = `<p class="sub2">Aucune action ne remplit les conditions aujourd'hui. C'est normal : mieux vaut ne rien faire que se forcer.</p>`;
+  return `<h2>Faut-il acheter ou vendre ?</h2>
+  <p class="lead">Pour chaque action, le site rassemble quelques indices : ce que disent les experts (avis et objectif de cours), où se situe le cours par rapport aux 5 dernières années, et les alertes du site. Quand plusieurs indices vont dans le même sens, il le dit. Aucun n'est une garantie.</p>
+  <div class="bar"><input type="search" id="aq" placeholder="Cherche une action (nom ou code)" value="${esc(aq)}" aria-label="Chercher une action" style="width:300px;max-width:100%"></div>
+  ${res.length ? `<div class="sug">${res.map(a => `<button class="btn" type="button" data-open="${esc(a.t)}">${esc(a.nom)} <span class="sub2">${esc(a.t)}</span></button>`).join("")}</div>` : q.length >= 2 ? `<p class="sub2">Aucune action trouvée pour « ${esc(aq)} ».</p>` : ""}
+  <div class="cols cols2">
+  <section style="padding-left:0;border-left:0"><h3 class="up">▲ Plutôt acheter</h3>
+    <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="av30" ${av30 ? "checked" : ""}> Seulement les actions à moins de 30 €</label>
+    ${ach.length ? `<ul class="rows">${ach.map(ligneAvis).join("")}</ul>` : vide}</section>
+  <section><h3 class="down">▼ Plutôt vendre</h3><p class="sub2" style="margin:0 0 6px">Si tu en détiens.</p>
+    ${ven.length ? `<ul class="rows">${ven.map(ligneAvis).join("")}</ul>` : vide}</section></div>
+  <div class="note warn">Ces avis sont indicatifs. Une étude trouve qu'environ un quart seulement des objectifs des experts sont atteints au bout d'un an, et les règles du site ne sont pas toutes prouvées : voir « Comment ça marche ». Seules les actions très échangées sont proposées.</div>
+  <p class="sub2">${D.meta.n_objectifs || 0} actions sur ${D.meta.n_titres} sont suivies par des experts ; pour les autres, le site manque d'éléments et ne donne pas d'avis.</p>`;
+}
+
+
+/* ---------- plus bas historiques ---------- */
+const BCL = {plausible: ["Rebond plausible", "pl"], surveiller: ["À surveiller", ""], piege: ["Piège possible", "pg"]};
+function controlesHtml(L) {
+  return `<ul class="ctr">${L.map(c => `<li><span class="m ${c.ok === true ? "ok" : c.ok === false ? "ko" : "na"}" aria-hidden="true">${c.ok === true ? "✓" : c.ok === false ? "✗" : "?"}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>`;
+}
+function phraseProba(b, preuve) {
+  const st = b.stats || {}, g = st.ref, base = st.base;
+  if (!g || !base) return `<p class="stat sub2">Pas assez d'historique pour chiffrer les situations comparables.</p>`;
+  return `<p class="stat">Dans des situations comparables (cours ${esc(st.libelle)}), sur les ≈ 5 dernières années et toutes les actions suivies (${g.n.toLocaleString("fr-FR")} cas), le cours était plus haut un mois plus tard dans <strong>${pc(g.hausse, 0, false)}</strong> des cas (contre ${pc(base.hausse, 0, false)} en général). Cas médian : ${pc(g.med)}. Dans 1 cas sur 10, il avait encore perdu plus de ${pc(Math.abs(g.p10), 0, false)}.${preuve && !preuve.ok ? " <strong>Cet écart avec la normale n'est pas démontré de façon fiable : ne le prends pas pour une probabilité de rebond.</strong>" : ""}</p>`;
+}
+function carteBas(a, preuve) {
+  const b = a.bas, [lib, cl] = BCL[b.classe];
+  return `<div class="bcard"><h4><button class="lnk" type="button" data-open="${esc(a.t)}">${esc(a.nom)}</button> <span class="sub2">${esc(a.t)} · ${esc(a.sec)}</span></h4>
+  <p style="margin:2px 0 6px"><span class="cls ${cl}">${lib}</span> <strong>${eur(a.px)}</strong> <span class="sub2">· ${pc(b.dist)} au-dessus de son plus bas (${eur(b.bas)}), atteint il y a ${b.jours_depuis_bas} séance${b.jours_depuis_bas > 1 ? "s" : ""} · ${pc(b.rebond)} depuis son creux de 20 séances</span></p>
+  <div style="margin:4px 0">${spark(a.spark, 300, 46)}</div>
+  ${controlesHtml(b.controles)}
+  ${phraseProba(b, preuve)}
+  <p class="sub2" style="margin:4px 0 0">${b.ok} contrôle${b.ok > 1 ? "s" : ""} favorable${b.ok > 1 ? "s" : ""} sur ${b.connus} vérifiable${b.connus > 1 ? "s" : ""} · <button class="lnk" type="button" data-open="${esc(a.t)}">Voir la fiche complète</button></p></div>`;
+}
+function tableBas(h, titre) {
+  if (!h || !h.tous) return "";
+  const L = [["tous", "Toutes les situations (référence)"], ["stabilise", "Plus bas qui se stabilise"], ["stagne", "Plus bas sans rebond ni nouvelle baisse"], ["chute", "Plus bas encore en train de baisser"]];
+  return `<div class="gm"><table><caption class="sub2" style="text-align:left;padding:4px 0">${titre}</caption><thead><tr><th>Situation</th><th class="r">Cas</th><th class="r">Plus haut après</th><th class="r">Cas médian</th><th class="r">Pire cas sur 10</th><th class="r">Bat le marché</th></tr></thead><tbody>
+  ${L.map(([k, l]) => { const x = h[k]; return x ? `<tr><td>${l}</td><td class="r">${x.n.toLocaleString("fr-FR")}</td><td class="r"><strong>${pc(x.hausse, 0, false)}</strong></td><td class="r">${pc(x.med)}</td><td class="r">${pc(x.p10)}</td><td class="r">${x.bat == null ? "—" : pc(x.bat, 0, false)}</td></tr>` : `<tr><td>${l}</td><td colspan="5" class="sub2">Trop peu de cas pour conclure.</td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+function basVue() {
+  const pb = D.marche.plus_bas, pr = pb && pb.preuve;
+  const T = D.actions.filter(a => a.bas && (!bas.p30 || a.px < 30));
+  const nb = c => T.filter(a => a.bas.classe === c).length;
+  const L = T.filter(a => a.bas.classe === bas.classe).sort((x, y) => y.bas.ok / Math.max(y.bas.connus, 1) - x.bas.ok / Math.max(x.bas.connus, 1) || x.bas.dist - y.bas.dist);
+  const onglet = c => `<button type="button" class="btn" data-bc="${c}" aria-pressed="${bas.classe === c}" style="color:var(--ink);${bas.classe === c ? "background:var(--surface);border-color:var(--ink2);font-weight:700" : ""}">${BCL[c][0]} (${nb(c)})</button>`;
+  const preuve = !pb ? `<div class="note warn"><strong>Preuve statistique : indisponible</strong> (pas assez d'historique ou de données pour l'instant).</div>`
+    : `<div class="note ${pr.ok ? "good" : "warn"}"><strong>Preuve statistique : ${pr.ok ? "démontrée sur le passé" : "non démontrée"}.</strong> ${esc(pr.raison)} ${pr.ok ? "Cela reste une fréquence passée, pas une garantie." : "Autrement dit : être près de son plus bas ne suffit pas, à lui seul, à annoncer un rebond."}</div>
+    ${tableBas(pb.horizons["20"], "Un mois (20 séances) plus tard")}
+    <details class="dt"><summary>Voir aussi trois mois plus tard</summary>${tableBas(pb.horizons["60"], "Trois mois (60 séances) plus tard")}</details>
+    <p class="sub2">Calculé sur ${pb.n_actions} actions très échangées, du ${dateFr(pb.debut)} au ${dateFr(pb.fin)}. « Près de son plus bas » = à moins de 10 % du plus bas connu jusque-là. « Se stabilise » = remonté d'au moins 3 % depuis son creux de 20 séances, sans nouveau plus bas depuis 10 séances. « Bat le marché » = fait mieux que la médiane des actions sur la même période. Les cas se chevauchent et les actions disparues de la cote ne sont pas dans l'échantillon : les résultats sont plutôt flatteurs.</p>`;
+  return `<h2>Actions à un prix historiquement bas</h2>
+  <p class="lead">Actions très échangées dont le cours est à moins de 10 % de son plus bas des 5 dernières années. Pour chacune, le site vérifie plusieurs points (le cours se stabilise-t-il ? les experts voient-ils de la marge ? y a-t-il une mauvaise nouvelle ? le secteur est-il en cause ? l'entreprise est-elle solide ?) et rappelle ce qui s'est passé, par le passé, dans des situations comparables. Un cours bas peut aussi être une vraie dégringolade : c'est ce qu'on appelle un « piège à valeur ».</p>
+  ${preuve}
+  <div class="bar"><label class="chk" style="margin:0"><input type="checkbox" id="b30" ${bas.p30 ? "checked" : ""}> Seulement les actions à moins de 30 €</label></div>
+  <div class="sug">${["plausible", "surveiller", "piege"].map(onglet).join("")}</div>
+  <p class="sub2">${bas.classe === "plausible" ? "Le cours se stabilise déjà et la plupart des contrôles sont favorables, sans signal d'alarme." : bas.classe === "surveiller" ? "Le cours est bas mais ne montre pas encore de rebond, ou certains contrôles manquent : attendre un premier signe de stabilisation." : "Au moins un signal d'alarme (nouveau plus bas, mauvaise nouvelle, experts vendeurs, endettement élevé) ou trop peu de contrôles favorables."}</p>
+  ${L.length ? L.slice(0, limiteB).map(a => carteBas(a, pr)).join("") + (L.length > limiteB ? `<p><button class="btn" id="bplus" type="button">Voir plus (${L.length - limiteB} restantes)</button></p>` : "") : `<p class="sub2">Aucune action dans cette catégorie aujourd'hui. C'est normal : mieux vaut ne rien faire que se forcer.</p>`}
+  <div class="note warn">« Rebond plausible » ne veut pas dire « rebond probable ». Aucune règle ne prédit de façon fiable le rebond d'une action : l'historique donne des fréquences, jamais une garantie. Ce n'est pas un conseil en investissement ; ne mise que ce que tu peux perdre.</div>`;
+}
+function basBloc(a) {
+  if (!a.bas) return "";
+  const b = a.bas, [lib, cl] = BCL[b.classe];
+  return `<h3>Près de son plus bas historique</h3><p><span class="cls ${cl}">${lib}</span> Le cours est à ${pc(b.dist)} de son plus bas depuis ${b.annees} ans (${eur(b.bas)}).</p>${controlesHtml(b.controles)}${phraseProba(b, D.marche.plus_bas && D.marche.plus_bas.preuve)}`;
+}
+
+/* ---------- aperçu ---------- */
+function liste(arr, n) {
+  return `<ul class="rows">${arr.slice(0, n).map(a => `<li><button type="button" data-open="${esc(a.t)}"><span><span class="nm">${esc(a.nom)}</span><span class="tk">${esc(a.t)}</span></span><span class="pv">${pv(a.v1)}</span><span class="why">${esc((a.raisons[0] || {t: a.sec}).t)}</span></button></li>`).join("")}</ul>`;
+}
+function apercu() {
+  const L = liquides().slice().sort((a, b) => b.v1 - a.v1);
+  const hausses = L.slice(0, 6), baisses = L.slice().reverse().slice(0, 6);
+  const dv = D.dividendes ? D.dividendes.items.slice(0, 4) : [];
+  const o = D.or;
+  const orTxt = o ? `<p><strong>${eur(o.prix_g)} / g</strong> ${pv(o.v1)}<br><span class="pill ${o.bas.signal ? "on-a" : ""}">Bas : ${o.bas.nb}/3</span> <span class="pill ${o.haut.signal ? "on-v" : ""}">Haut : ${o.haut.nb}/3</span></p>` : "<p>Or indisponible.</p>";
+  return `<div class="cols">
+    <section><h2>Plus fortes hausses</h2><p class="lead" style="margin-bottom:8px">Actions très échangées, dernière séance.</p>${liste(hausses, 6)}</section>
+    <section><h2>Plus fortes baisses</h2><p class="lead" style="margin-bottom:8px">Même périmètre.</p>${liste(baisses, 6)}</section>
+    <section><h2>À surveiller</h2>
+      <h3>Or</h3>${orTxt}<p><button class="btn" data-go="or" type="button">Voir l'or</button></p>
+      <h3>Signaux</h3><p>${D.signaux.achat.length} achat (${D.meta.regles.achat.mode === "validee" ? "règle validée" : "pistes non validées"}), ${D.signaux.vente.length} vente.</p><p><button class="btn" data-go="signaux" type="button">Voir les signaux</button></p>
+      <h3>Prochains dividendes</h3>${dv.length ? `<ul class="rows">${dv.map(i => `<li><button type="button" data-go="dividendes"><span><span class="nm">${esc(i.nom)}</span></span><span class="pv">${dateCourte(i.ex)}</span><span class="why">${eur(i.montant)} par action · dans ${i.jours} j${i.fenetre ? " · fenêtre d'achat ouverte" : ""}</span></button></li>`).join("")}</ul>` : "<p>Aucun détachement prévu dans les 130 prochains jours pour les actions sous 30 €.</p>"}
+    </section></div>`;
+}
+
+/* ---------- actions ---------- */
+function filtrer() {
+  let L = D.actions.slice();
+  if (filtre.liq) L = L.filter(a => a.liquide);
+  if (filtre.p30) L = L.filter(a => a.px < 30);
+  if (filtre.sec) L = L.filter(a => a.sec === filtre.sec);
+  if (filtre.q) { const q = filtre.q.toLowerCase(); L = L.filter(a => a.nom.toLowerCase().includes(q) || a.t.toLowerCase().includes(q)); }
+  const k = periode;
+  const tri = {var: (a, b) => (b[k] ?? -9) - (a[k] ?? -9), baisse: (a, b) => (a[k] ?? 9) - (b[k] ?? 9), abs: (a, b) => Math.abs(b[k] ?? 0) - Math.abs(a[k] ?? 0),
+    avis: (a, b) => b.avis.score - a.avis.score, nom: (a, b) => a.nom.localeCompare(b.nom, "fr"), val: (a, b) => b.val20 - a.val20}[filtre.tri];
+  return L.sort(tri);
+}
+function badges(a) {
+  let h = "";
+  if (a.achat) h += `<span class="tag a ${a.achat.mode === "validee" ? "" : "p"}" title="${a.achat.mode === "validee" ? "Règle validée" : "Piste non validée"}">Achat${a.achat.mode === "validee" ? "" : " ?"}</span>`;
+  if (a.vente) h += `<span class="tag v ${a.vente.mode === "validee" ? "" : "p"}" title="${a.vente.mode === "validee" ? "Règle validée mais fragile" : "Piste non validée"}">Vente${a.vente.mode === "validee" ? "" : " ?"}</span>`;
+  if (a.ex_div) h += `<span class="tag d" title="Détachement de dividende">Div.</span>`;
+  if (a.vr && a.vr >= 2) h += `<span class="tag w" title="Volume ${nf(a.vr, 1)} × la normale">Vol. ×${nf(a.vr, 1)}</span>`;
+  return h;
+}
+function detail(a) {
+  const ns = (a.news || []).map(n => { const u = safeUrl(n.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n.titre)}</a>` : esc(n.titre)}<div class="src">${esc(n.source || "")}${n.date ? " · " + dateFr(n.date) : ""}</div></li>`; }).join("");
+  return `<div class="detail"><div><div style="margin-bottom:4px">${spark(a.spark, 300, 70)}</div><div class="sub2">${a.spark.length} dernières séances</div>
+    <dl class="facts"><dt>Cours</dt><dd>${eur(a.px)}</dd><dt>1 jour</dt><dd>${pv(a.v1)}</dd><dt>5 jours</dt><dd>${pv(a.v5)}</dd><dt>1 mois</dt><dd>${pv(a.v20)}</dd><dt>3 mois</dt><dd>${pv(a.v60)}</dd>
+    <dt>Échangé / jour</dt><dd>${nf(a.val20 / 1000, 0)} k€</dd><dt>Secteur</dt><dd>${esc(a.sec)}</dd>${a.ind ? `<dt>Activité</dt><dd>${esc(a.ind)}</dd>` : ""}</dl></div>
+    <div>${reperes(a)}<h3>Pourquoi ça bouge ?</h3>${a.raisons.length ? `<ul class="why-list">${a.raisons.map(r => `<li class="k-${esc(r.k)}">${esc(r.t)}</li>`).join("")}</ul>` : `<p class="sub2">Pas de mouvement notable à expliquer.</p>`}
+    <p class="sub2" style="margin:0 0 12px">Explications probables, calculées à partir des cours, des volumes et du secteur. Une corrélation n'est pas une preuve de cause.</p>
+    ${ns ? `<h3>Actualité associée</h3><ul class="news">${ns}</ul>` : ""}</div></div>`;
+}
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function grilleMois(mens, px, unite, dateRef) {
+  if (!mens) return `<p class="sub2">Historique mensuel indisponible (valeur peu échangée).</p>`;
+  const M = mens[gm], ans = Object.keys(M).sort().reverse(), ref = new Date(dateRef || Date.now()), ay = ref.getFullYear(), am = ref.getMonth();
+  const med = m => { const v = ans.filter(a => +a < ay).map(a => M[a][m]).filter(x => x != null).sort((x, y) => x - y); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null; };
+  const cell = (v, a, m) => v == null ? `<td class="vide">·</td>` : `<td class="${v > px ? "hi" : ""} ${+a === ay && m === am ? "cur" : ""}" title="${MOIS[m]} ${a} : ${nf(v, 2)} ${unite} (${pc(v / px - 1)} par rapport au cours actuel)">${nf(v, 2)}</td>`;
+  return `<div class="seg" role="group" aria-label="Valeur mensuelle" style="margin:6px 0"><button type="button" data-gm="haut" aria-pressed="${gm === "haut"}">Plus haut du mois</button><button type="button" data-gm="moy" aria-pressed="${gm === "moy"}">Moyenne du mois</button></div>
+  <div class="gm"><table><thead><tr><th>Année</th>${MOIS.map(m => `<th>${m}</th>`).join("")}</tr></thead><tbody>
+  ${ans.map(a => `<tr><td>${a}${+a === ay ? " (en cours)" : ""}</td>${M[a].map((v, m) => cell(v, a, m)).join("")}</tr>`).join("")}
+  <tr class="med"><td>Valeur typique (${ans.length - 1} ans)</td>${MOIS.map((_, m) => { const v = med(m); return v == null ? `<td class="vide">·</td>` : `<td class="${v > px ? "hi" : ""}">${nf(v, 2)}</td>`; }).join("")}</tr></tbody></table></div>
+  <p class="gm-leg">Cours de clôture, en ${unite}. Fond bleu : niveau supérieur au cours actuel (${nf(px, 2)} ${unite}) ; cadre noir : mois en cours. Survole une case pour voir l'écart avec le cours actuel.</p>`;
+}
+function echelle(a) {
+  const r = a.repere, v = [a.px, r.haut5a, r.bas5a, r.objectif, r.obj_haut, r.obj_bas].filter(x => x != null);
+  const mn = Math.min(...v), mx = Math.max(...v), sp = (mx - mn) || 1, X = x => ((x - mn) / sp * 100).toFixed(1);
+  const mk = (x, txt, c, top) => `<span class="m ${c}" style="left:${X(x)}%;top:${top || 0}px"><b></b></span>`;
+  const lab = (x, txt, c, top = -14) => `<span class="m ${c}" style="left:${Math.min(92, Math.max(8, X(x)))}%;top:${top}px;background:none">${esc(txt)}</span>`;
+  return `<div class="sc" role="img" aria-label="Cours comparé à l'historique et à l'objectif des analystes"><div class="rail"></div>
+    <span class="hist" style="left:${X(r.bas5a)}%;width:${(X(r.haut5a) - X(r.bas5a)).toFixed(1)}%" title="Fourchette des 5 dernières années"></span>
+    ${r.obj_bas && r.obj_haut ? `<span class="rng" style="left:${X(r.obj_bas)}%;width:${(X(r.obj_haut) - X(r.obj_bas)).toFixed(1)}%" title="Fourchette des objectifs"></span>` : ""}
+    ${r.objectif ? mk(r.objectif, "", "ob") + lab(r.objectif, "objectif " + nf(r.objectif, 2), "ob") : ""}${mk(a.px, "", "px")}${lab(a.px, "cours " + nf(a.px, 2), "px", 48)}</div>
+    <div class="sc-leg">Bande grise : fourchette du cours sur 5 ans (${nf(r.bas5a, 2)} à ${nf(r.haut5a, 2)} €). Bande bleue : objectifs des analystes.</div>`;
+}
+function reperes(a) {
+  const r = a.repere, g = `<h3 style="margin-top:6px">Mois par mois, sur 5 ans</h3>${grilleMois(a.mensuel, a.px, "€", D.meta.genere_le)}`;
+  if (!r || !r.objectif) return `<h3>Prix de revente de référence</h3><p class="sub2">Aucun objectif d'analystes disponible pour cette action. Repères historiques : plus haut sur 5 ans ${eur(r && r.haut5a)} (${r ? dateFr(r.date_haut5a) : ""}), sommet annuel habituel ${eur(r && r.med_sommets)}.</p>${g}`;
+  return `<h3>Prix de revente de référence</h3>${echelle(a)}<ul class="why-list">${r.lecture.map(t => `<li class="k-signal">${esc(t)}</li>`).join("")}</ul>
+    <p class="sub2" style="margin:0 0 14px">Indicatif : les objectifs d'analystes sont en moyenne trop optimistes (voir l'onglet Méthode). Ce n'est pas un conseil de vente.</p>${g}`;
+}
+function actions() {
+  const L = filtrer(), secs = [...new Set(D.actions.map(a => a.sec))].sort((a, b) => a.localeCompare(b, "fr"));
+  const label = PERIODES.find(p => p[0] === periode)[1];
+  const rows = L.slice(0, limite).map(a => `<tr class="main"><td><button class="xbtn" type="button" data-toggle="${esc(a.t)}" aria-expanded="${ouvert.has(a.t)}">${esc(a.nom)}</button><span class="sub2">${esc(a.t)}</span></td>
+      <td class="hide-s">${esc(a.sec)}</td><td class="r">${eur(a.px)}</td><td class="r">${pv(a[periode])}</td><td>${avisBadge(a)}</td><td class="hide-s">${spark(a.spark)}</td><td>${badges(a)}</td></tr>
+    ${ouvert.has(a.t) ? `<tr class="det"><td colspan="7">${detail(a)}</td></tr>` : ""}`).join("");
+  return `<h2>Toutes les actions</h2><p class="lead">${D.actions.length} actions de ta liste PEA ont des cours. Clique sur un nom pour voir les raisons probables du mouvement et l'actualité.</p>
+  <div class="bar"><input type="search" id="q" placeholder="Nom ou code" value="${esc(filtre.q)}" aria-label="Rechercher">
+  <select id="fsec" aria-label="Secteur"><option value="">Tous les secteurs</option>${secs.map(s => `<option ${s === filtre.sec ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+  <span class="seg" role="group" aria-label="Période">${PERIODES.map(([k, l]) => `<button type="button" data-per="${k}" aria-pressed="${k === periode}">${l}</button>`).join("")}</span>
+  <select id="ftri" aria-label="Tri">${[["var", "Plus fortes hausses"], ["baisse", "Plus fortes baisses"], ["abs", "Plus gros mouvements"], ["avis", "Avis : achat d'abord"], ["val", "Plus échangées"], ["nom", "Nom"]].map(([k, l]) => `<option value="${k}" ${k === filtre.tri ? "selected" : ""}>${l}</option>`).join("")}</select>
+  <label class="chk"><input type="checkbox" id="fp30" ${filtre.p30 ? "checked" : ""}> Moins de 30 €</label>
+  <label class="chk"><input type="checkbox" id="fliq" ${filtre.liq ? "checked" : ""}> Actions très échangées seulement</label></div>
+  <table><thead><tr><th>Action</th><th class="hide-s">Secteur</th><th class="r">Cours</th><th class="r">Variation ${label}</th><th>Avis</th><th class="hide-s">40 séances</th><th>Repères</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="sub2">Aucune action ne correspond à ces filtres.</td></tr>`}</tbody></table>
+  ${L.length > limite ? `<p class="more"><button class="btn" id="plus" type="button">Afficher 80 de plus (${L.length - limite} restantes)</button></p>` : `<p class="sub2 more">${L.length} action${L.length > 1 ? "s" : ""} affichée${L.length > 1 ? "s" : ""}.</p>`}
+  <p class="sub2">Les variations sont celles du cours brut, comme sur Boursorama : un détachement de dividende compte comme une baisse. « Très échangées » = au moins 100 000 € échangés par jour en moyenne ; les autres actions bougent souvent sur de très petits volumes.</p>`;
+}
+
+/* ---------- secteurs ---------- */
+function secteurs() {
+  const S = Object.entries(D.secteurs).sort((a, b) => b[1][periode] - a[1][periode]);
+  const mx = Math.max(...S.map(([, s]) => Math.abs(s[periode] || 0)), 0.005);
+  const label = PERIODES.find(p => p[0] === periode)[1];
+  const rows = S.map(([k, s]) => {
+    const w = Math.abs(s[periode] || 0) / mx * 50, o = secOuvert === k;
+    const top = s.top.map(act).filter(Boolean), bas = s.bas.map(act).filter(Boolean);
+    const lst = arr => `<ul class="rows">${arr.map(a => `<li><button type="button" data-open="${esc(a.t)}"><span><span class="nm">${esc(a.nom)}</span></span><span class="pv">${pv(a.v1)}</span></button></li>`).join("")}</ul>`;
+    return `<button class="sec" type="button" data-sec="${esc(k)}" aria-expanded="${o}"><span><span class="sn">${esc(k)}</span><br><span class="sub2">${s.n} valeurs · ${s.hausses} ▲ / ${s.baisses} ▼ (1 jour)</span></span>
+      <span class="dv"><i class="${s[periode] >= 0 ? "u" : "d"}" style="width:${w}%"></i></span><span class="sv">${pv(s[periode])}</span></button>
+      ${o ? `<div class="secdet"><div><h3>Plus fortes hausses du jour</h3>${lst(top)}</div><div><h3>Plus fortes baisses du jour</h3>${lst(bas)}</div></div>` : ""}`;
+  }).join("");
+  return `<h2>Secteurs</h2><p class="lead">Variation moyenne des actions très échangées de chaque secteur sur ${label}. Quand presque tout un secteur bouge dans le même sens, l'explication d'une action se trouve souvent là.</p>
+  <div class="bar"><span class="seg" role="group" aria-label="Période">${PERIODES.slice(0, 3).map(([k, l]) => `<button type="button" data-per="${k}" aria-pressed="${k === periode}">${l}</button>`).join("")}</span></div>
+  <div>${rows}</div>
+  <p class="sub2">Secteurs fournis par Yahoo Finance (classification anglo-saxonne). Les valeurs dont la fiche n'est pas encore chargée sont rangées dans « Non classé » et apparaîtront au fil des mises à jour.</p>`;
+}
+
+/* ---------- signaux ---------- */
+function carteSignal(a, type) {
+  const m = a[type], ns = (a.news || []).slice(0, 2).map(n => `<li>${esc(n.titre)}<span class="src"> · ${esc(n.source || "")}</span></li>`).join("");
+  return `<li><button type="button" data-open="${esc(a.t)}"><span><span class="nm">${esc(a.nom)}</span><span class="tk">${esc(a.t)} · ${esc(a.sec)}</span></span><span class="pv">${eur(a.px)}</span>
+    <span class="why">${pv(a.v1)} sur 1 jour · ${pv(a.v20)} sur 1 mois · horizon de l'alerte : ${m.horizon || "?"} séances${a.repere && a.repere.objectif ? ` · objectif moyen des analystes ${eur(a.repere.objectif)} (${pc(a.repere.ecart)})` : ""}</span></button></li>`;
+}
+function signaux() {
+  const r = D.meta.regles, A = D.signaux.achat.map(act).filter(Boolean), V = D.signaux.vente.map(act).filter(Boolean);
+  const t = r.vente.test;
+  const noteV = r.vente.mode === "validee"
+    ? `<div class="note warn"><strong>Règle de vente validée, mais fragile.</strong> ${esc(r.vente.nom)}.${t ? ` Sur une période de test non utilisée pour choisir la règle, ${t.n} cas : les actions concernées ont fait en moyenne ${nf(Math.abs(t.exces_moy), 1)} points de moins que le marché.` : ""} Le seuil statistique est tout juste franchi après le test d'une centaine de variantes, sur peu de cas et probablement des petites valeurs très spéculatives : elle peut cesser d'être validée à tout moment.</div>`
+    : `<div class="note warn"><strong>Aucune règle de vente validée.</strong> Ce sont des pistes : ${esc(r.vente.nom)}. Aucune preuve statistique hors échantillon à ce jour.</div>`;
+  const noteA = r.achat.mode === "validee"
+    ? `<div class="note good"><strong>Règle d'achat validée.</strong> ${esc(r.achat.nom)}.</div>`
+    : `<div class="note warn"><strong>Aucune règle d'achat validée.</strong> La recherche quotidienne n'a trouvé aucune règle qui se vérifie sur des données qu'elle n'avait pas utilisées pour la choisir (${esc(r.achat.raison || "")}). Les actions ci-dessous sont des pistes, pas des recommandations : rien ne garantit un rebond.</div>`;
+  const ec = D.signaux.achat_ecartes || [];
+  return `<h2>Signaux</h2><p class="lead">Les mêmes règles que celles qui t'envoient des e-mails. Une règle n'est présentée comme fiable que si elle a passé un test hors échantillon.</p>
+  <div class="cols cols2">
+  <section><h3>Achat — actions sous 30 €</h3>${noteA}${A.length ? `<ul class="rows">${A.map(a => carteSignal(a, "achat")).join("")}</ul>` : `<p class="sub2">Aucune action ne déclenche la règle d'achat en ce moment.</p>`}
+    ${ec.length ? `<details style="margin-top:12px"><summary class="sub2" style="cursor:pointer">${ec.length} écartée${ec.length > 1 ? "s" : ""} par les filtres de sécurité</summary><ul class="news">${ec.map(e => `<li>${esc((act(e.t) || {nom: e.t}).nom)} (${esc(e.t)}) : ${esc(e.raison)}</li>`).join("")}</ul></details>` : ""}</section>
+  <section><h3>Vente — toute la liste</h3>${noteV}${V.length ? `<ul class="rows">${V.map(a => carteSignal(a, "vente")).join("")}</ul>` : `<p class="sub2">Aucune action ne déclenche la règle de vente en ce moment.</p>`}</section></div>`;
+}
+
+/* ---------- revente ---------- */
+const VERD = {depasse: ["Objectif atteint ou dépassé", "v"], proche: ["Proche de l'objectif", "w"], marge: ["Marge restante", ""]};
+function revente() {
+  let L = D.actions.filter(a => a.repere && a.repere.objectif);
+  if (fr.liq) L = L.filter(a => a.liquide);
+  if (fr.p30) L = L.filter(a => a.px < 30);
+  if (fr.mode === "proche") L = L.filter(a => a.repere.verdict !== "marge");
+  if (fr.mode === "signal") L = L.filter(a => a.vente);
+  if (fr.q) { const q = fr.q.toLowerCase(); L = L.filter(a => a.nom.toLowerCase().includes(q) || a.t.toLowerCase().includes(q)); }
+  L.sort((a, b) => a.repere.ecart - b.repere.ecart);
+  const rows = L.slice(0, limiteR).map(a => { const r = a.repere, vd = VERD[r.verdict];
+    return `<tr class="main"><td><button class="xbtn" type="button" data-open="${esc(a.t)}">${esc(a.nom)}</button><span class="sub2">${esc(a.t)}</span></td>
+    <td class="r">${eur(a.px)}</td><td class="r"><strong>${eur(r.objectif)}</strong></td><td class="r">${pv(r.ecart)}</td>
+    <td class="r hide-s">${r.obj_bas && r.obj_haut ? nf(r.obj_bas, 2) + " – " + nf(r.obj_haut, 2) : "—"}</td><td class="r hide-s">${r.n}${r.peu_fiable ? ' <span class="tag w" title="Moins de 3 analystes">peu</span>' : ""}</td>
+    <td class="hide-s">${esc(RECO[r.reco] || "—")}</td><td class="r hide-s">${eur(r.haut5a)}<br><span class="sub2">${pc(a.px / r.haut5a - 1)}</span></td>
+    <td class="r">${r.prudent ? eur(r.prudent) : "—"}</td><td><span class="tag ${vd[1]}">${vd[0]}</span>${a.vente ? '<span class="tag v">Signal vente</span>' : ""}</td></tr>`; }).join("");
+  return `<h2>Revente : objectifs des analystes et historique</h2>
+  <p class="lead">Pour chaque action suivie par des analystes, l'objectif de cours moyen est comparé au cours actuel et à l'historique sur 5 ans (sommet annuel habituel, plus haut de chaque mois). Le prix de vente raisonnable est le plus bas entre l'objectif moyen et le sommet annuel habituel, quand il est au-dessus du cours. Trié du plus proche de l'objectif au plus éloigné.</p>
+  <div class="note warn"><strong>À lire avant de t'y fier.</strong> Les objectifs d'analystes sont en moyenne optimistes : les études montrent qu'une minorité seulement est atteinte à 12 mois, et une étude sur 50 grandes valeurs européennes ne leur trouve aucun pouvoir prédictif. Ils ne sont pas validés ici comme signal de vente, contrairement aux règles de l'onglet Signaux : ce sont des repères pour réfléchir, pas des ordres.</div>
+  <div class="bar"><input type="search" id="rq" placeholder="Nom ou code" value="${esc(fr.q)}" aria-label="Rechercher">
+  <select id="rmode" aria-label="Filtre">${[["tous", "Toutes les actions avec objectif"], ["proche", "Proches de l'objectif ou au-dessus"], ["signal", "Avec un signal de vente"]].map(([k, l]) => `<option value="${k}" ${k === fr.mode ? "selected" : ""}>${l}</option>`).join("")}</select>
+  <label class="chk"><input type="checkbox" id="rp30" ${fr.p30 ? "checked" : ""}> Moins de 30 €</label><label class="chk"><input type="checkbox" id="rliq" ${fr.liq ? "checked" : ""}> Actions très échangées seulement</label></div>
+  <table><thead><tr><th>Action</th><th class="r">Cours</th><th class="r">Objectif moyen</th><th class="r">Écart</th><th class="r hide-s">Fourchette</th><th class="r hide-s">Analystes</th><th class="hide-s">Avis moyen</th><th class="r hide-s">Plus haut 5 ans</th><th class="r">Prix de vente raisonnable</th><th>Situation</th></tr></thead>
+  <tbody>${rows || `<tr><td colspan="10" class="sub2">Aucune action ne correspond. ${D.meta.n_objectifs ? "" : "Les objectifs d'analystes se chargent progressivement : reviens après quelques mises à jour."}</td></tr>`}</tbody></table>
+  ${L.length > limiteR ? `<p class="more"><button class="btn" id="rplus" type="button">Afficher 80 de plus (${L.length - limiteR} restantes)</button></p>` : `<p class="sub2 more">${L.length} action${L.length > 1 ? "s" : ""}. ${D.meta.n_objectifs || 0} actions sur ${D.meta.n_titres} ont au moins un objectif d'analyste ; les petites valeurs n'en ont presque jamais.</p>`}`;
+}
+
+/* ---------- or ---------- */
+function critTable(c) {
+  return `<table class="crit"><tbody>${c.criteres.map(k => { const pct = k.type === "rsi" ? nf(k.valeur, 0) : k.type === "z" ? nf(k.valeur, 2) : pc(k.valeur, 1, false);
+    const seuil = k.type === "rsi" ? nf(k.seuil, 0) : k.type === "z" ? nf(k.seuil, 1) : pc(k.seuil, 0, false);
+    return `<tr><td>${esc(k.nom)}</td><td class="r">${pct}</td><td class="r sub2">seuil ${k.fmt} ${seuil}</td><td class="r ${k.ok ? "ok" : "ko"}" aria-label="${k.ok ? "critère rempli" : "critère non rempli"}">${k.ok ? "✓" : "—"}</td></tr>`; }).join("")}</tbody></table>`;
+}
+function or() {
+  const o = D.or;
+  if (!o) return `<h2>Or</h2><p class="lead">Les cours de l'or n'ont pas pu être téléchargés lors de la dernière mise à jour.</p>`;
+  const dec = o.decomposition;
+  const statut = o.bas.signal ? `<span class="pill on-a">Anormalement bas (${o.bas.nb}/3 critères)</span>` : o.haut.signal ? `<span class="pill on-v">Anormalement haut (${o.haut.nb}/3 critères)</span>` : `<span class="pill">Dans la normale</span>`;
+  const ns = (o.news || []).map(n => { const u = safeUrl(n.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n.titre)}</a>` : esc(n.titre)}<div class="src">${esc(n.source || "")}${n.date ? " · " + dateFr(n.date) : ""}</div></li>`; }).join("");
+  return `<h2>Or</h2>
+  <div class="orhead"><span class="orpx">${nf(o.prix_g, 2)} € <span style="font-size:.4em;color:var(--ink2)">le gramme</span></span><span>${pv(o.v1)} <span class="sub2">1 j</span></span><span>${pv(o.v5)} <span class="sub2">5 j</span></span><span>${pv(o.v20)} <span class="sub2">1 mois</span></span><span>${pv(o.v60)} <span class="sub2">3 mois</span></span></div>
+  <p>${statut} <span class="sub2">soit ${nf(o.prix_once, 0)} € l'once · cours du ${dateFr(o.date)} (contrat à terme GC=F converti en euros)</span></p>
+  <div class="grid2"><div><div class="seg" role="group" aria-label="Durée" style="margin-bottom:8px"><button type="button" data-orv="1a" aria-pressed="${orVue === "1a"}">1 an</button><button type="button" data-orv="5a" aria-pressed="${orVue === "5a"}">5 ans</button></div><div id="orchart"></div></div>
+  <div><h3>Pourquoi ce prix ?</h3><table><thead><tr><th></th><th class="r">Or en $</th><th class="r">Euro / $</th><th class="r">Or en €</th></tr></thead><tbody>
+  ${Object.entries(dec).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${pv(v.usd)}</td><td class="r">${pv(v.eurusd)}</td><td class="r"><strong>${pv(v.eur)}</strong></td></tr>`).join("")}</tbody></table>
+  <p class="sub2" style="margin-top:6px">L'or se cote en dollars : quand l'euro monte face au dollar, l'or baisse en euros, même si son cours en dollars ne bouge pas.</p>
+  <h3 style="margin-top:18px">Est-il anormalement bas ? (${o.bas.nb}/3, il en faut ${o.criteres_min})</h3>${critTable(o.bas)}
+  <h3 style="margin-top:14px">Est-il anormalement haut ? (${o.haut.nb}/3)</h3>${critTable(o.haut)}</div></div>
+  <h3 style="margin-top:26px">Mois par mois, sur 5 ans</h3><p class="lead" style="margin-bottom:4px">Le cours de l'or en €/g, mois par mois, pour l'année en cours et les 5 précédentes.</p>${grilleMois(o.mensuel, o.prix_g, "€/g", o.date)}
+  <div class="cols cols2" style="margin-top:26px"><section style="padding-left:0;border-left:0"><h3>Ce que dit l'histoire (depuis 2000)</h3>
+    <p><strong>Après un signal bas.</strong> ${esc(o.bas.lecture)}</p><p><strong>Après un signal haut.</strong> ${esc(o.haut.lecture)}</p></section>
+  <section><h3>Actualité de l'or</h3>${ns ? `<ul class="news">${ns}</ul>` : `<p class="sub2">Pas d'actualité récupérée.</p>`}</section></div>`;
+}
+
+/* ---------- crédit immobilier ---------- */
+const DUREES_CR = [7, 10, 15, 20, 25];
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : null; };
+const ptf = (x, bonSiBaisse = true) => x == null ? "—" : `<span class="${Math.abs(x) < 0.004 ? "flat" : (x < 0) === bonSiBaisse ? "up" : "down"}">${x > 0.004 ? "+" : x < -0.004 ? "−" : ""}${nf(Math.abs(x), 2)} pt</span>`;
+const cleMois = (k, n) => { const [a, m] = k.split("-").map(Number); const t = a * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
+const moisFr = k => new Date(k + "-15T12:00:00").toLocaleDateString("fr-FR", {month: "short", year: "numeric"});
+function creditEtat() {
+  const C = D && D.credit; if (!C || !C.historique.length) return null;
+  const mon = num(cr.taux), seuil = num(cr.seuil) ?? 0.5, dk = String(cr.duree);
+  const H = C.historique, last = H[H.length - 1], row = last.d[dk];
+  if (mon == null || !row) return {niveau: "vide", mon, seuil, row, last};
+  const [best, marche] = row, cible = mon - seuil;
+  const niveau = marche <= cible + 1e-9 ? "oui" : best <= cible + 1e-9 ? "peut" : "non";
+  return {niveau, mon, seuil, cible, best, marche, row, last, dk};
+}
+function mensualite(cap, taux, ans) { const r = taux / 100 / 12, n = ans * 12; return r ? cap * r / (1 - Math.pow(1 + r, -n)) : cap / n; }
+function creditView() {
+  const C = D.credit;
+  if (!C) return `<h2>Crédit immobilier</h2><p class="lead">Les taux de crédit n'ont pas pu être récupérés lors de la dernière mise à jour. Réessaie après le prochain passage (toutes les deux heures environ).</p>`;
+  const E = creditEtat(), H = C.historique, last = H[H.length - 1];
+  const byKey = Object.fromEntries(H.map(h => [h.m, h.d]));
+  const ec = (dur, n) => { const a = byKey[cleMois(last.m, -n)], b = last.d[dur]; return a && a[dur] && b ? b[1] - a[dur][1] : null; };
+  const max12 = dur => { let mx = null; for (let n = 0; n < 12; n++) { const r = (byKey[cleMois(last.m, -n)] || {})[dur]; if (r && (mx == null || r[1] > mx)) mx = r[1]; } return mx; };
+  let boite;
+  if (E.niveau === "vide") {
+    boite = `<div class="verdict vd-vide"><p class="big">Indique ton taux</p><p style="margin:0">Renseigne ci-dessus ton taux actuel : le site te dira quand le marché passe assez bas pour renégocier.</p></div>`;
+  } else {
+    const d = cr.duree, ecartM = E.mon - E.marche, ecartB = E.mon - E.best, manque = E.marche - E.cible;
+    if (E.niveau === "oui") boite = `<div class="verdict vd-oui"><p class="big">Renégociation à étudier</p><p style="margin:0">Sur ${d} ans, le taux du marché en Île-de-France est de ${nf(E.marche)} %, soit ${nf(ecartM)} point${ecartM >= 2 ? "s" : ""} sous ton taux de ${nf(E.mon)} %. Ta cible (${nf(E.cible)} % ou moins) est atteinte : demande une offre à ta banque et à une ou deux banques concurrentes.</p></div>`;
+    else if (E.niveau === "peut") boite = `<div class="verdict vd-peut"><p class="big">Possible avec un très bon dossier</p><p style="margin:0">Sur ${d} ans, le meilleur taux du marché est de ${nf(E.best)} % (${nf(ecartB)} point${ecartB >= 2 ? "s" : ""} sous ton taux), mais le taux moyen (${nf(E.marche)} %) reste au-dessus de ta cible de ${nf(E.cible)} %. Cela ne se débloque en général qu'avec un bon profil et une offre concurrente.</p></div>`;
+    else boite = `<div class="verdict vd-non"><p class="big">Pas encore</p><p style="margin:0">${ecartM < 0 ? `Le taux du marché sur ${d} ans (${nf(E.marche)} %) est <strong>au-dessus</strong> de ton taux (${nf(E.mon)} %) de ${nf(-ecartM)} point${-ecartM >= 2 ? "s" : ""} : ton prêt est plus avantageux que ce que proposent aujourd'hui les banques.` : `Le taux du marché sur ${d} ans est de ${nf(E.marche)} %, soit ${nf(ecartM)} point sous ton taux : pas assez.`} Ta cible est ${nf(E.cible)} % ou moins : il manque ${nf(manque)} point${manque >= 2 ? "s" : ""}.</p></div>`;
+  }
+  let estim = "";
+  const cap = num(cr.crd);
+  if (E.niveau !== "vide" && cap && cap > 0) {
+    const ans = cr.duree, m0 = mensualite(cap, E.mon, ans), m1 = mensualite(cap, E.marche, ans), gainM = m0 - m1;
+    const ira = Math.min(cap * 0.03, cap * E.mon / 100 / 2), tot = gainM * 12 * ans;
+    estim = `<h3>Ce que ça rapporterait (estimation)</h3>
+    <p>Pour ${eur(cap, 0)} restant à rembourser sur ${ans} ans, au taux du marché de ${nf(E.marche)} % au lieu de ${nf(E.mon)} % : la mensualité (hors assurance) passerait de ${eur(m0, 0)} à ${eur(m1, 0)}, ${gainM > 0 ? `soit <strong>${eur(gainM, 0)} de moins par mois</strong>, environ ${eur(tot, 0)} sur ${ans} ans` : `soit <strong>${eur(-gainM, 0)} de plus</strong> : aucun intérêt à renégocier`}.</p>
+    ${gainM > 0 ? `<p class="sub2">À retrancher : les indemnités de remboursement anticipé (au plus ${eur(ira, 0)} : le moins élevé entre 6 mois d'intérêts et 3 % du capital restant dû, selon ton contrat), les frais de dossier et de nouvelle garantie. Résultat avant ces frais : ${eur(tot - ira, 0)}. Demande le coût exact à ta banque.</p>` : ""}`;
+  }
+  const ligne = dur => {
+    const r = last.d[String(dur)]; if (!r) return "";
+    const surMoi = E.mon != null ? E.mon - r[1] : null;
+    return `<tr class="${String(dur) === String(cr.duree) ? "med" : ""}"><td>${dur} ans</td><td class="r">${nf(r[0])} %</td><td class="r"><strong>${nf(r[1])} %</strong></td><td class="r hide-s">${nf(r[2])} %</td><td class="r">${ptf(ec(String(dur), 1))}</td><td class="r hide-s">${ptf(ec(String(dur), 12))}</td><td class="r hide-s">${ptf(max12(String(dur)) != null ? r[1] - max12(String(dur)) : null)}</td><td class="r">${surMoi == null ? "—" : `<span class="${surMoi >= (num(cr.seuil) ?? .5) ? "up" : "flat"}">${surMoi > 0 ? "+" : surMoi < 0 ? "−" : ""}${nf(Math.abs(surMoi))} pt</span>`}</td></tr>`;
+  };
+  return `<h2>Crédit immobilier en Île-de-France</h2>
+  <p class="lead">Les taux du marché par durée, mois par mois, pour savoir quand une renégociation devient intéressante. Ton propre taux reste dans ton navigateur : il n'est ni envoyé ni publié.</p>
+  ${C.perime ? `<div class="note warn">Les taux n'ont pas pu être mis à jour depuis plus de 45 jours : la source a peut-être changé de forme.</div>` : ""}
+  <div class="fm">
+    <label>Mon taux actuel (%)<input id="crTaux" inputmode="decimal" placeholder="ex. 3,10" value="${esc(cr.taux)}"></label>
+    <label>Durée restante proche de<select id="crDuree">${DUREES_CR.map(d => `<option value="${d}" ${String(d) === String(cr.duree) ? "selected" : ""}>${d} ans</option>`).join("")}</select></label>
+    <label>Baisse à viser (points)<input id="crSeuil" inputmode="decimal" value="${esc(cr.seuil)}"></label>
+    <label>Capital restant dû (€, facultatif)<input id="crCrd" inputmode="numeric" placeholder="ex. 250000" value="${esc(cr.crd)}"></label>
+  </div>
+  ${boite}${estim}
+  <h3>Les taux du marché aujourd'hui</h3>
+  <div class="gm"><table><thead><tr><th>Durée</th><th class="r">Meilleur taux</th><th class="r">Taux du marché</th><th class="r hide-s">Taux max</th><th class="r">Vs mois précédent</th><th class="r hide-s">Vs il y a 1 an</th><th class="r hide-s">Vs plus haut 12 mois</th><th class="r">Gain possible vs mon taux</th></tr></thead><tbody>${DUREES_CR.map(ligne).join("")}</tbody></table></div>
+  <p class="sub2">Relevé du ${esc(C.releve || dateFr(C.maj))} (${esc(moisFr(last.m))}). « Marché » = taux moyen pour un bon dossier ; « meilleur taux » = les meilleurs dossiers ; hors assurance. Une baisse du marché apparaît en vert. La dernière colonne montre de combien de points le marché est sous ton taux (négatif : il est au-dessus) : elle passe en vert quand elle atteint la baisse visée.</p>
+  <h3>Évolution depuis ${esc(moisFr(H[0].m))}</h3><div id="crchart"></div>
+  <div class="note">Aucun site public ne publie de taux régional sur 5 ans : la plus courte durée suivie ici est 7 ans. Ces taux sont ceux d'un courtier pour la région, pas l'offre de ta banque : ils servent à savoir quand négocier, pas à connaître ton futur taux. Source : <a href="${esc(safeUrl(C.source.url) || "#")}" target="_blank" rel="noopener noreferrer">${esc(C.source.nom)}</a>, mise à jour environ une fois par mois.</div>
+  <h3>Avant de renégocier</h3>
+  <ul class="pts"><li><span class="i flat">●</span><span>Commence par ta banque : une renégociation interne évite les frais de nouvelle garantie, et elle peut s'aligner sur une offre concurrente.</span></li>
+  <li><span class="i flat">●</span><span>Compte les frais : indemnités de remboursement anticipé (plafonnées par la loi), frais de dossier, garantie, assurance.</span></li>
+  <li><span class="i flat">●</span><span>Plus il te reste d'années et de capital, plus une baisse de taux rapporte : à la fin du prêt, l'intérêt de renégocier diminue.</span></li></ul>`;
+}
+function courbeCredit(el) {
+  const C = D.credit, H = C.historique; if (H.length < 2) { el.innerHTML = `<p class="sub2">L'historique se remplit au fil des mois.</p>`; return; }
+  const E = creditEtat(), mon = E && E.mon != null ? E.mon : null, cible = E && E.cible != null ? E.cible : null;
+  const idx = k => { const [a, m] = k.split("-").map(Number); return a * 12 + m - 1; };
+  const x0 = idx(H[0].m), x1 = idx(H[H.length - 1].m);
+  const cols = {7: "#8a6d3b", 10: "#2f6f8f", 15: "#2e7d5b", 20: "#7a4fa3", 25: "#b04a3a"};
+  let mn = Infinity, mx = -Infinity;
+  H.forEach(h => DUREES_CR.forEach(d => { const r = h.d[String(d)]; if (r) { mn = Math.min(mn, r[1]); mx = Math.max(mx, r[1]); } }));
+  [mon, cible].forEach(v => { if (v != null) { mn = Math.min(mn, v); mx = Math.max(mx, v); } });
+  const pad = (mx - mn) * .08 || .2; mn -= pad; mx += pad;
+  const W = 760, Ht = 280, m = {l: 44, r: 12, t: 12, b: 26};
+  const X = k => m.l + (idx(k) - x0) / Math.max(1, x1 - x0) * (W - m.l - m.r), Y = v => Ht - m.b - (v - mn) / (mx - mn) * (Ht - m.t - m.b);
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line2)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v, 1)}</text>`; }
+  [0, Math.round((H.length - 1) / 2), H.length - 1].forEach((i, n) => { g += `<text x="${X(H[i].m)}" y="${Ht - 7}" text-anchor="${n === 0 ? "start" : n === 2 ? "end" : "middle"}">${esc(moisFr(H[i].m))}</text>`; });
+  const ligne = (v, nom, dash, col) => v == null ? "" : `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.5" ${dash ? 'stroke-dasharray="5 4"' : ""}/><text x="${W - m.r}" y="${Y(v) - 4}" text-anchor="end" fill="${col}">${nom} ${nf(v)} %</text>`;
+  const paths = DUREES_CR.map(d => { const pts = H.filter(h => h.d[String(d)]).map((h, i) => `${i ? "L" : "M"}${X(h.m).toFixed(1)},${Y(h.d[String(d)][1]).toFixed(1)}`).join(""); return `<path d="${pts}" fill="none" stroke="${cols[d]}" stroke-width="2" stroke-linejoin="round"/>`; }).join("");
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Évolution des taux de crédit par durée">${g}${ligne(mon, "mon taux", false, "var(--ink)")}${ligne(cible, "cible", true, "var(--up)")}${paths}<line id="ccx" y1="${m.t}" y2="${Ht - m.b}" stroke="var(--ink3)" opacity="0"/></svg>
+  <div class="gm-leg" style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:4px 0">${DUREES_CR.map(d => `<span><i style="display:inline-block;width:14px;height:3px;background:${cols[d]};vertical-align:middle;margin-right:5px"></i>${d} ans</span>`).join("")}</div>
+  <div class="tip" id="ctip">Survole ou touche la courbe pour lire les taux d'un mois.</div>`;
+  const svg = el.querySelector("svg"), cx = svg.querySelector("#ccx"), tip = el.querySelector("#ctip");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width * W;
+    let best = H[0], bd = Infinity; H.forEach(h => { const dd = Math.abs(X(h.m) - px); if (dd < bd) { bd = dd; best = h; } });
+    cx.setAttribute("x1", X(best.m)); cx.setAttribute("x2", X(best.m)); cx.setAttribute("opacity", 1);
+    tip.textContent = `${moisFr(best.m)} : ` + DUREES_CR.filter(d => best.d[String(d)]).map(d => `${d} ans ${nf(best.d[String(d)][1])} %`).join(" · ");
+  };
+  svg.addEventListener("pointermove", move); svg.addEventListener("touchmove", move, {passive: true});
+}
+
+/* ---------- dividendes ---------- */
+function dividendes() {
+  const d = D.dividendes;
+  if (!d) return `<h2>Dividendes</h2><p class="lead">Le calendrier n'a pas pu être calculé lors de la dernière mise à jour.</p>`;
+  const F = d.items.filter(i => i.fenetre), mois = {};
+  d.items.forEach(i => (mois[i.ex.slice(0, 7)] = mois[i.ex.slice(0, 7)] || []).push(i));
+  const ligne = i => `<tr><td>${dateCourte(i.ex)}<br><span class="sub2">dans ${i.jours} j</span></td><td><button class="xbtn" type="button" data-open="${esc(i.t)}">${esc(i.nom)}</button><span class="sub2">${esc(i.t)}</span></td><td class="hide-s">${esc(i.sec)}</td><td class="r">${eur(i.prix)}</td><td class="r">${eur(i.montant)}</td><td class="r">${pc(i.rendement, 1, false)}</td><td class="r hide-s">± ${i.regularite} j</td><td>${i.fenetre ? `<span class="tag d">Fenêtre d'achat</span>` : `<span class="sub2">À venir</span>`}</td></tr>`;
+  const tete = `<thead><tr><th>Détachement prévu</th><th>Action</th><th class="hide-s">Secteur</th><th class="r">Cours</th><th class="r">Dividende estimé</th><th class="r">Rendement annuel</th><th class="r hide-s">Régularité</th><th></th></tr></thead>`;
+  return `<h2>Dividendes</h2><p class="lead">Actions de ta liste PEA cotées moins de 30 €, qui versent un dividende chaque année à une date régulière. La fenêtre d'achat s'ouvre ${d.fenetre[1]} à ${d.fenetre[0]} jours avant le détachement prévu.</p>
+  <div class="note warn"><strong>Ce n'est pas un gain gratuit.</strong> Le jour du détachement, le cours baisse en général du montant du dividende. Pour être payé, il faut détenir le titre à la clôture de la veille. Les dates sont des prévisions tirées des années passées, et le dividende n'est voté qu'à l'assemblée générale : il peut être réduit ou supprimé. Dans un PEA, les dividendes ne sont pas imposés à l'impôt sur le revenu, mais une retenue à la source étrangère peut s'appliquer aux sociétés non françaises.</div>
+  <div class="note ${d.backtest && d.backtest.t >= 2.5 && d.backtest.exces_moy > 0 ? "good" : ""}">${esc(d.phrase || "")}</div>
+  ${d.perime ? `<div class="note warn">Calendrier calculé le ${dateFr(d.calcule_le)} : le dernier téléchargement a échoué.</div>` : ""}
+  <h3 style="margin-top:20px">À acheter maintenant (fenêtre ouverte) : ${F.length}</h3>
+  ${F.length ? `<table>${tete}<tbody>${F.map(ligne).join("")}</tbody></table>` : `<p class="sub2">Aucune action n'est dans sa fenêtre d'achat aujourd'hui.</p>`}
+  <h3 style="margin-top:26px">Tous les détachements prévus dans les ${d.horizon} prochains jours : ${d.items.length}</h3>
+  ${Object.keys(mois).sort().map(k => `<div class="mo">${new Date(k + "-15T12:00:00").toLocaleDateString("fr-FR", {month: "long", year: "numeric"})}</div><table>${tete}<tbody>${mois[k].map(ligne).join("")}</tbody></table>`).join("") || `<p class="sub2">Aucun détachement prévu.</p>`}`;
+}
+
+/* ---------- méthode ---------- */
+function methode() {
+  const r = D.meta.regles;
+  const b = (x, o) => `<span class="pill ${o}">${x}</span>`;
+  return `<h2>Méthode et limites</h2>
+  <p class="lead">Cette page reprend les règles de tes alertes e-mail. Elle ne promet aucun gain : aucun outil ne peut garantir qu'une action va monter.</p>
+  <h3>Comment est calculé l'avis « acheter ou vendre » ?</h3>
+  <p class="lead">Chaque indice vaut −1 (plutôt vendre), 0 (neutre) ou +1 (plutôt acheter). Les voici : l'avis majoritaire des experts (s'ils sont au moins 3) ; l'écart entre le cours et l'objectif moyen des experts (+15 % ou plus : favorable à l'achat, moins de 3 % : favorable à la vente) ; la place du cours dans sa fourchette des 5 dernières années (dans le tiers bas : achat, tout près du plus haut : vente) ; les alertes du site ; le secteur (il progresse au moins 3 points de plus que le marché sur 3 mois : favorable ; 3 points de moins : défavorable) ; les concurrents directs (la société a pris au moins 10 points de retard alors que ses concurrents montent, sans mauvaise nouvelle sur elle : rattrapage possible ; retard sans que les concurrents montent : faiblesse propre, défavorable ; très en avance et près de son plus haut : l'écart peut se refermer). Le secteur et les concurrents comptent dans le total, mais ne suffisent jamais seuls à donner un avis. L'avis est « plutôt acheter » quand le total atteint +3 (il faut que presque tous les indices concordent, car les experts recommandent d'acheter très souvent), « plutôt vendre » à −2, sinon « attendre ». Avec moins de deux indices, le site ne donne pas d'avis.</p>
+  <p class="lead">Aucun de ces indices n'a été prouvé fiable seul. Ils servent à te faire réfléchir, pas à décider à ta place.</p>
+  <h3>Comment fonctionne l'onglet « Plus bas historiques » ?</h3>
+  <p class="lead">Sont listées les actions très échangées dont le cours est à moins de 10 % de leur plus bas des 5 dernières années. Pour chacune, le site fait des contrôles précis (✓ favorable, ✗ défavorable, ? impossible à vérifier) : le cours a-t-il remonté d'au moins 3 % depuis son creux sans nouveau plus bas depuis 10 séances ; l'objectif moyen des experts est-il à +15 % ou plus (au moins 3 experts) ; la majorité des experts conseille-t-elle d'acheter ; aucune mauvaise nouvelle récente ; le secteur n'est pas en retrait de plus de 3 points ; l'endettement ne dépasse pas 100 % des fonds propres ; la volatilité est courante. « Rebond plausible » = le cours se stabilise, au moins 4 contrôles favorables (70 % des contrôles vérifiables), aucun signal d'alarme et des experts qui ne sont pas réservés. « Piège possible » = nouveau plus bas, mauvaise nouvelle, experts vendeurs, dette élevée ou trop peu de contrôles favorables. Le site calcule aussi, sur l'historique de toutes les actions suivies, ce qui s'est passé 1 mois et 3 mois après des situations comparables, et il dit clairement si l'écart avec la normale est « démontré » (au moins 5 points de plus de hausses, un résultat qui bat le marché, au moins 150 cas, et le même résultat sur les deux moitiés de la période) ou « non démontré ». Limites : les actions disparues de la cote ne sont pas dans l'échantillon, ce qui flatte les chiffres ; les cas se chevauchent ; un rebond n'est jamais garanti.</p>
+  <p class="lead">La recherche automatique de règles d'achat teste aussi 13 variantes « plus bas » (près du plus bas sur 2 ans, avec ou sans rebond déjà amorcé, avec ou sans volume anormal). Une règle n'est retenue que si elle est choisie sur les 60 % de l'historique les plus anciens, puis confirmée sur les 40 % les plus récents qu'elle n'a jamais vus, mesurée contre le marché et après 1 % de frais. Aucune ne l'est à ce jour : tant que la recherche ne trouve rien de solide, l'alerte d'achat reste une simple piste.</p>
+  <h3>État des règles</h3>
+  <table><thead><tr><th>Règle</th><th>État</th><th>Définition</th></tr></thead><tbody>
+  <tr><td>Achat (actions &lt; 30 €)</td><td>${r.achat.mode === "validee" ? b("Validée", "on-a") : b("Pistes non validées", "")}</td><td>${esc(r.achat.nom)}<br><span class="sub2">${esc(r.achat.raison || "")}</span></td></tr>
+  <tr><td>Vente (toute la liste)</td><td>${r.vente.mode === "validee" ? b("Validée, fragile", "on-v") : b("Pistes non validées", "")}</td><td>${esc(r.vente.nom)}<br><span class="sub2">${esc(r.vente.raison || "")}</span></td></tr>
+  <tr><td>Or</td><td>${b("Seuils fixes", "")}</td><td>Bas : au moins 2 critères sur 3 (RSI ≤ 30, −10 % depuis le plus haut 60 j, z ≤ −1). Haut : le miroir (RSI ≥ 70, +10 % depuis le plus bas 60 j, z ≥ +1). L'historique depuis 2000 est affiché à côté.</td></tr>
+  <tr><td>Dividendes</td><td>${b("Calendrier", "")}</td><td>Dividende chaque année depuis 3 ans, date régulière à ± 14 jours, dividende non réduit de plus de 15 %, rendement d'au moins 3 %. Un test historique compare l'achat 2 mois avant au marché.</td></tr></tbody></table>
+  <h3 style="margin-top:22px">Comment une règle est « validée »</h3>
+  <p class="lead">Chaque jour, une recherche teste des dizaines de règles sur 10 ans de cours : elle choisit sur 60 % de l'historique, puis vérifie sur les 40 % restants, après frais de 1 % et en comparant au marché le même jour. Une règle n'est retenue que si elle réussit les deux étapes. Tester beaucoup de variantes produit des faux positifs ; c'est pourquoi une règle validée reste fragile tant qu'elle ne le prouve pas dans la durée.</p>
+  <h3>Que veut dire « raison » ?</h3>
+  <p class="lead">Ce sont des faits mesurés : écart au secteur, volume inhabituel, ouverture en écart, détachement de dividende, RSI, plus haut ou plus bas annuel, et les titres d'actualité Yahoo les plus récents. Le site ne dit pas « voici la cause » : il montre ce qui coïncide avec le mouvement.</p>
+  <h3>Objectifs des analystes</h3>
+  <p class="lead">L'onglet Revente reprend l'objectif de cours moyen publié par Yahoo Finance (consensus de courtiers) et le compare à l'historique du cours sur 5 ans. Les travaux académiques montrent que ces objectifs tendent à être supérieurs aux cours observés ensuite, et qu'une minorité seulement est atteinte à 12 mois. Aucune règle de revente fondée sur eux n'a été validée ici : ce sont des repères, jamais des signaux.</p>
+  <h3>Données et limites</h3>
+  <ul class="lead"><li>Cours Yahoo Finance, différés d'environ 15 minutes, actualisés environ toutes les deux heures pendant les séances. GitHub retarde parfois les passages : l'heure de mise à jour est affichée en haut.</li>
+  <li>${D.meta.n_titres} actions ont des cours sur Yahoo ; une partie des petites valeurs d'Euronext Growth n'y est pas disponible. Ta liste PEA est celle de <code>tickers.json</code> : elle peut contenir des erreurs ou être incomplète.</li>
+  <li>Les signaux sont calculés sur des cours de clôture. Pendant la séance, ils reflètent la dernière clôture connue.</li>
+  <li>Les cours des actions peu échangées sont très instables : elles sont masquées par défaut des classements.</li>
+  <li>Cette page est un outil personnel d'information, pas un conseil en investissement. Tu es seul responsable de tes décisions ; tout investissement comporte un risque de perte en capital.</li></ul>`;
+}
+
+/* ---------- rendu ---------- */
+const VUES = {avis: avisVue, bas: basVue, apercu, actions, secteurs, signaux, revente, or, dividendes, credit: creditView, methode};
+function rendre() {
+  hero(); onglets(); fraicheur();
+  $("#main").innerHTML = VUES[tab]();
+  if (tab === "credit" && D.credit) courbeCredit($("#crchart"));
+  if (tab === "or" && D.or) courbe($("#orchart"), orVue === "1a" ? D.or.serie_1a : D.or.serie_5a, {couleur: "var(--or)", ref: orVue === "1a" ? D.or.moy252_g : null, unite: "€/g", refNom: "moyenne 1 an"});
+  $("#foot").innerHTML = `<p>${esc(D.meta.retard_cours)}</p><p>Outil personnel d'information, pas un conseil en investissement. Aucune garantie de gain.</p>`;
+}
+function aller(t) { tab = t; history.replaceState(null, "", "#" + t); rendre(); $("#main").scrollIntoView({block: "start"}); }
+function ouvrir(t) { choix = t; aq = ""; aller("avis"); }
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-tab],[data-go],[data-open],[data-back],[data-bc],[data-toggle],[data-per],[data-sec],[data-orv],[data-gm],#bplus,#plus,#rplus,#refresh,#theme");
+  if (!el || !D && el.id !== "refresh" && el.id !== "theme") return;
+  if (el.dataset.tab) aller(el.dataset.tab);
+  else if (el.dataset.go) aller(el.dataset.go);
+  else if (el.dataset.back) { choix = null; rendre(); }
+  else if (el.dataset.bc) { bas.classe = el.dataset.bc; limiteB = 30; rendre(); }
+  else if (el.id === "bplus") { limiteB += 30; rendre(); }
+  else if (el.dataset.open) ouvrir(el.dataset.open);
+  else if (el.dataset.toggle) { ouvert.has(el.dataset.toggle) ? ouvert.delete(el.dataset.toggle) : ouvert.add(el.dataset.toggle); rendre(); }
+  else if (el.dataset.per) { periode = el.dataset.per; rendre(); }
+  else if (el.dataset.sec) { secOuvert = secOuvert === el.dataset.sec ? null : el.dataset.sec; rendre(); }
+  else if (el.dataset.gm) { gm = el.dataset.gm; rendre(); }
+  else if (el.dataset.orv) { orVue = el.dataset.orv; rendre(); }
+  else if (el.id === "plus") { limite += 80; rendre(); }
+  else if (el.id === "rplus") { limiteR += 80; rendre(); }
+  else if (el.id === "refresh") { $("#freshTxt").textContent = "Actualisation…"; charger(true); }
+  else if (el.id === "theme") { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("pea-theme", n); } catch (x) {} }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "aq") { aq = e.target.value; const p = e.target.selectionStart; rendre(); const q = $("#aq"); q.focus(); q.setSelectionRange(p, p); return; }
+  if (e.target.id === "rq") { fr.q = e.target.value; limiteR = 80; const p = e.target.selectionStart; rendre(); const q = $("#rq"); q.focus(); q.setSelectionRange(p, p); return; }
+  if (e.target.id === "q") { filtre.q = e.target.value; limite = 80; const p = e.target.selectionStart; rendre(); const q = $("#q"); q.focus(); q.setSelectionRange(p, p); }
+});
+document.addEventListener("change", e => {
+  const i = e.target.id;
+  if (i === "crTaux" || i === "crDuree" || i === "crSeuil" || i === "crCrd") {
+    cr[{crTaux: "taux", crDuree: "duree", crSeuil: "seuil", crCrd: "crd"}[i]] = e.target.value; crSave(); rendre(); return;
+  }
+  if (i === "av30") { av30 = e.target.checked; rendre(); return; }
+  if (i === "b30") { bas.p30 = e.target.checked; limiteB = 30; rendre(); return; }
+  if (i === "rmode") { fr.mode = e.target.value; limiteR = 80; rendre(); return; }
+  if (i === "rp30") { fr.p30 = e.target.checked; rendre(); return; }
+  if (i === "rliq") { fr.liq = e.target.checked; rendre(); return; }
+  if (i === "fsec") filtre.sec = e.target.value; else if (i === "ftri") filtre.tri = e.target.value;
+  else if (i === "fp30") filtre.p30 = e.target.checked; else if (i === "fliq") filtre.liq = e.target.checked; else return;
+  limite = 80; rendre();
+});
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VUES[h] && h !== tab && D) { tab = h; rendre(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) charger(); });
+
+(function init() {
+  let th = null; try { th = localStorage.getItem("pea-theme"); } catch (x) {}
+  document.documentElement.dataset.theme = th || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const h = location.hash.slice(1); if (VUES[h]) tab = h;
+  charger();
+  setInterval(() => charger(), REFRESH_MS);
+  setInterval(() => { if (D && D.meta && !D.meta.vide) fraicheur(); }, 30000);
+})();
+</script>
+</body>
+</html>
